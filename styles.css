@@ -1662,10 +1662,12 @@ tr:hover { background: var(--table-hover); }
   #open-add-holiday { flex: 1 1 100%; min-height: 40px; font-size: 0.9rem; }
   #open-allowance, #open-bank-holidays { min-height: 34px; font-size: 0.8rem; }
 
-  .year-nav { width: 100%; justify-content: flex-start; order: 2; }
+  .year-nav { width: 100%; justify-content: flex-start; order: 2; flex-wrap: wrap; }
   .top-year-controls > h3 { order: 1; text-align: center; }
 
-  #year-select { width: 100%; min-height: 34px; padding: 6px 8px; font-size: 0.82rem; }
+  .year-select-label { order: 1; }
+  #year-select { order: 2; width: 100%; min-height: 34px; padding: 6px 8px; font-size: 0.82rem; }
+  .year-nav-btn { order: 3; flex: 1 1 calc(50% - 3px); margin-top: 6px; }
 
   .top-year-controls > div:last-child { order: 3; }
 
