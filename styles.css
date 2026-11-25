@@ -35,6 +35,8 @@
   --chip-completed-text: #1e40af;
   --chip-ideation-bg: #ffedd5;
   --chip-ideation-text: #9a3412;
+  --chip-work-bg: #e2e8f0;
+  --chip-work-text: #334155;
   --day-bg: #f9fafb;
   --day-border: #e5e7eb;
   --day-bank-bg: #fee2e2;
@@ -79,6 +81,8 @@
   --chip-completed-text: #93bbfd;
   --chip-ideation-bg: rgba(251, 146, 60, 0.15);
   --chip-ideation-text: #fb923c;
+  --chip-work-bg: rgba(148, 163, 184, 0.18);
+  --chip-work-text: #cbd5e1;
   --day-bg: #1e2130;
   --day-border: #2a2e3a;
   --day-bank-bg: rgba(248, 113, 113, 0.12);
@@ -296,6 +300,17 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 
 .hide-completed-toggle input { margin: 0; }
+
+.work-trip-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.work-trip-toggle input { margin: 0; }
 
 /* ── Forms ─────────────────────────── */
 
@@ -871,6 +886,11 @@ tr:hover { background: var(--table-hover); }
 .status-in-progress {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.tag-work {
+  background: var(--chip-work-bg);
+  color: var(--chip-work-text);
 }
 
 .past-trip-row td {
@@ -1572,6 +1592,7 @@ tr:hover { background: var(--table-hover); }
 .day.day-status-booked { background: var(--chip-booked-bg); }
 .day.day-status-completed { background: var(--chip-completed-bg); }
 .day.day-status-in-progress { background: var(--accent-soft); }
+.day.work-trip { background: var(--chip-work-bg); }
 .day.long-weekend { box-shadow: inset 0 0 0 2px var(--chip-ideation-bg); }
 
 .day .mini {
@@ -1632,6 +1653,11 @@ tr:hover { background: var(--table-hover); }
 .trip-pill.completed {
   background: var(--chip-completed-bg);
   color: var(--chip-completed-text);
+}
+
+.trip-pill.work-trip {
+  background: var(--chip-work-bg);
+  color: var(--chip-work-text);
 }
 
 .trip-pill.start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }

@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./icons/icon.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261102-1" />
+    <link rel="stylesheet" href="styles.css?v=20261125-1" />
     <link rel="stylesheet" href="pack.css?v=20260905-3" />
     <script>
       if (window !== window.parent) {
@@ -223,6 +223,10 @@
               <label><input type="radio" name="status" value="happened" required /><span>Happened</span></label>
             </span>
           </label>
+          <label class="full-width work-trip-toggle">
+            <input type="checkbox" name="workTrip" />
+            <span>Work trip (doesn't use annual leave)</span>
+          </label>
           <label class="full-width">
             Who is taking this holiday?
             <div id="people-checkboxes" class="checkbox-wrap"></div>
@@ -297,6 +301,10 @@
               </span>
             </label>
           </div>
+          <label class="full-width work-trip-toggle">
+            <input type="checkbox" name="workTrip" />
+            <span>Work trip (doesn't use annual leave)</span>
+          </label>
           <label class="full-width">
             Who is taking this holiday?
             <div id="edit-people-checkboxes" class="checkbox-wrap"></div>
@@ -360,7 +368,7 @@
     </template>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-    <script src="main.js?v=20261031-2"></script>
+    <script src="main.js?v=20261125-1"></script>
     <script src="pack.js?v=20260905-4"></script>
   </body>
 </html>
