@@ -283,6 +283,8 @@ const el = {
   editCancel: document.getElementById("edit-cancel"),
   peopleCheckboxes: document.getElementById("people-checkboxes"),
   editPeopleCheckboxes: document.getElementById("edit-people-checkboxes"),
+  peopleLabelText: document.getElementById("people-label-text"),
+  editPeopleLabelText: document.getElementById("edit-people-label-text"),
   holidayTable: document.getElementById("holiday-table"),
   tableTab: document.getElementById("table-tab"),
   calendarTab: document.getElementById("calendar-tab"),
@@ -2366,6 +2368,12 @@ function syncAddHolidayFormLabels() {
   const label = isWorkTrip ? "Add Trip" : "Add Holiday";
   if (el.holidayHeading) el.holidayHeading.textContent = label;
   if (el.holidayFormSubmit) el.holidayFormSubmit.textContent = label;
+  if (el.peopleLabelText) el.peopleLabelText.textContent = isWorkTrip ? "Who is taking this trip?" : "Who is taking this holiday?";
+}
+
+function syncEditPeopleLabel() {
+  const isWorkTrip = Boolean(el.editHolidayForm?.elements.workTrip?.checked);
+  if (el.editPeopleLabelText) el.editPeopleLabelText.textContent = isWorkTrip ? "Who is taking this trip?" : "Who is taking this holiday?";
 }
 
 function openAddHolidayModal() {
@@ -2596,6 +2604,7 @@ function openEditHolidayModal(holidayId) {
   el.editHolidayForm.elements.endDate.value = holiday.endDate;
   el.editHolidayForm.elements.endHalf.value = holiday.endHalf || "pm";
   if (el.editHolidayForm.elements.workTrip) el.editHolidayForm.elements.workTrip.checked = Boolean(holiday.isWorkTrip);
+  syncEditPeopleLabel();
   el.editHolidayForm.elements.tripLength.value = String(tripLengthDays(holiday));
   el.editHolidayForm.elements.daysOffWork.value = String(holiday.daysOffWork);
   const editStatus = String(holiday.status || "").toLowerCase() === "ideation" ? "planning" : holiday.status;
@@ -2915,6 +2924,16 @@ if (el.holidayForm) {
     if (target && target.matches('input[name="workTrip"]')) {
       syncAddHolidayFormLabels();
       syncAddForm();
+      // A work trip is usually just one person travelling - default to Ben
+      // rather than leaving everyone checked, so the common case needs no
+      // extra clicks. Only applies when ticking it on; unticking leaves
+      // whatever's selected alone.
+      if (target.checked) {
+        for (const node of el.holidayForm.querySelectorAll('input[name="person"]')) {
+          node.checked = node.value === "Ben";
+        }
+        updateHolidayAllowanceWarning();
+      }
     }
   });
   for (const node of el.holidayForm.querySelectorAll('input[name="startHalf"], input[name="endHalf"]')) {
@@ -2956,7 +2975,15 @@ if (el.editHolidayForm) {
     node.addEventListener("change", () => syncEditForm());
   }
   if (el.editHolidayForm.elements.workTrip) {
-    el.editHolidayForm.elements.workTrip.addEventListener("change", () => syncEditForm());
+    el.editHolidayForm.elements.workTrip.addEventListener("change", (evt) => {
+      syncEditForm();
+      syncEditPeopleLabel();
+      if (evt.target.checked) {
+        for (const node of el.editHolidayForm.querySelectorAll('input[name="editPerson"]')) {
+          node.checked = node.value === "Ben";
+        }
+      }
+    });
   }
 }
 
