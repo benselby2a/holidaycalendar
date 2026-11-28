@@ -1088,10 +1088,12 @@ function renderHolidayHeatmap() {
   const freeLegend = showFree
     ? `<span><span class="legend-swatch legend-free"></span>Weekend / bank holiday</span>`
     : "";
-  const hasWorkTripDays = monthPeople.some((m) => Object.values(m).some((slot) => slot.work > 0));
-  const workLegend = hasWorkTripDays
-    ? `<span><span class="legend-swatch legend-work"></span>Work trip</span>`
-    : "";
+  // A work trip is normally one person, not the household, so the legend
+  // names who it was rather than a single unattributed "Work trip" swatch.
+  const peopleWithWorkTrip = state.peopleNames.filter((n) => monthPeople.some((m) => (m[n]?.work || 0) > 0));
+  const workLegend = peopleWithWorkTrip
+    .map((n) => `<span><span class="legend-swatch legend-work"></span>${n} Work Trip</span>`)
+    .join("");
 
   el.holidayHeatmap.innerHTML = `
     <div class="heatmap-wrap">
@@ -1142,7 +1144,7 @@ function renderHolidayHeatmap() {
               const { worked = 0, free = 0, work = 0 } = perPerson[n];
               const freeBit = showFree && free > 0 ? ` <span class="tip-muted">+${fmtDays(free)} free</span>` : "";
               const offBit = worked > 0 ? `<strong>${fmtDays(worked)}</strong> off${freeBit}` : "";
-              const workBit = work > 0 ? `<span class="tip-muted">${worked > 0 ? ", " : ""}${fmtDays(work)} work trip</span>` : "";
+              const workBit = work > 0 ? `<span class="tip-muted">${worked > 0 ? ", " : ""}${fmtDays(work)} on work trip</span>` : "";
               return `<div class="tip-row"><span class="tip-dot" style="background:${colorFor(n)}"></span>${n}: ${offBit}${workBit}</div>`;
             })
             .join("")
