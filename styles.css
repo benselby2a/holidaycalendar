@@ -18,7 +18,7 @@
   --map-due: #d97706;
   --map-returning: #7c3aed;
   --map-empty: #e5e7eb;
-  --work-trip-color: #64748b;
+  --work-trip-color: #c2410c;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
@@ -36,8 +36,8 @@
   --chip-completed-text: #1e40af;
   --chip-ideation-bg: #ffedd5;
   --chip-ideation-text: #9a3412;
-  --chip-work-bg: #e2e8f0;
-  --chip-work-text: #334155;
+  --chip-work-bg: #fed7aa;
+  --chip-work-text: #9a3412;
   --day-bg: #f9fafb;
   --day-border: #e5e7eb;
   --day-bank-bg: #fee2e2;
@@ -69,7 +69,7 @@
   --map-due: #fbbf24;
   --map-returning: #a78bfa;
   --map-empty: #2a2e3a;
-  --work-trip-color: #94a3b8;
+  --work-trip-color: #fb923c;
   --input-bg: #1e2130;
   --table-stripe: #1e2130;
   --table-hover: rgba(45, 212, 191, 0.06);
@@ -83,8 +83,8 @@
   --chip-completed-text: #93bbfd;
   --chip-ideation-bg: rgba(251, 146, 60, 0.15);
   --chip-ideation-text: #fb923c;
-  --chip-work-bg: rgba(148, 163, 184, 0.18);
-  --chip-work-text: #cbd5e1;
+  --chip-work-bg: rgba(251, 146, 60, 0.18);
+  --chip-work-text: #fdba74;
   --day-bg: #1e2130;
   --day-border: #2a2e3a;
   --day-bank-bg: rgba(248, 113, 113, 0.12);

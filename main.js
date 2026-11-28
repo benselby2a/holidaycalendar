@@ -2099,7 +2099,7 @@ function renderHolidayTable() {
       return `
       <tr class="${pastClass}">
         <td>${h.location}</td>
-        <td><span class="tag status-${statusLabel}">${statusLabel}</span>${h.isWorkTrip ? ` <span class="tag tag-work">Work trip</span>` : ""}</td>
+        <td><span class="tag status-${statusLabel}">${statusLabel}</span>${h.isWorkTrip ? ` <span class="tag tag-work">Work</span>` : ""}</td>
         <td>${(h.countries && h.countries.length ? h.countries : [h.country]).filter(Boolean).join(", ") || "-"}</td>
         <td>${startDisplay}</td>
         <td>${endDisplay}</td>
@@ -2121,7 +2121,7 @@ function renderHolidayTable() {
               <strong>${h.location}</strong>
               <span class="trip-mobile-actions-inline">
                 <span class="tag trip-mobile-status-tag status-${statusLabel}">${statusLabel}</span>
-                ${h.isWorkTrip ? `<span class="tag tag-work">Work trip</span>` : ""}
+                ${h.isWorkTrip ? `<span class="tag tag-work">Work</span>` : ""}
                 <button type="button" class="edit-trip trip-mobile-edit" data-id="${h.id}">Edit</button>
                 <a class="pack-trip-link trip-mobile-edit" href="${packLink}">PlanIt</a>
               </span>
@@ -2671,14 +2671,17 @@ if (el.holidayForm) el.holidayForm.addEventListener("submit", async (e) => {
     return;
   }
   const tripLength = calcTripLength(startDate, endDate, startHalf, endHalf);
-  const daysOffWork = businessDaysOffWork(startDate, endDate, startHalf, endHalf);
+  // A work trip doesn't use annual leave, so it's never "days off work" -
+  // the trip's own length still drives peopleDays, so who went and the
+  // intensity chart's work-trip bucket keep working.
+  const daysOffWork = isWorkTrip ? 0 : businessDaysOffWork(startDate, endDate, startHalf, endHalf);
   if (tripLength <= 0) {
     setStatusMessage("Invalid half-day selection for this date range.", true);
     return;
   }
 
   const peopleDays = {};
-  for (const name of selected) peopleDays[name] = Number(daysOffWork.toFixed(2));
+  for (const name of selected) peopleDays[name] = Number((isWorkTrip ? tripLength : daysOffWork).toFixed(2));
   const safeStatus = HOLIDAY_STATUSES.includes(status) ? status : "planning";
   // Primary country first, so countries[0] always matches the single
   // `country` column pack.js still reads directly.
@@ -2813,9 +2816,10 @@ if (el.holidayForm) {
     const endHalf = el.holidayForm.elements.endHalf.value || "pm";
     if (!start) return;
 
+    const isWorkTrip = Boolean(el.holidayForm.elements.workTrip?.checked);
     if (start && end) {
       el.holidayForm.elements.tripLength.value = String(calcTripLength(start, end, startHalf, endHalf));
-      el.holidayForm.elements.daysOffWork.value = String(businessDaysOffWork(start, end, startHalf, endHalf));
+      el.holidayForm.elements.daysOffWork.value = isWorkTrip ? "0" : String(businessDaysOffWork(start, end, startHalf, endHalf));
     } else {
       el.holidayForm.elements.tripLength.value = "";
       el.holidayForm.elements.daysOffWork.value = "";
@@ -2910,6 +2914,7 @@ if (el.holidayForm) {
     }
     if (target && target.matches('input[name="workTrip"]')) {
       syncAddHolidayFormLabels();
+      syncAddForm();
     }
   });
   for (const node of el.holidayForm.querySelectorAll('input[name="startHalf"], input[name="endHalf"]')) {
@@ -2926,9 +2931,10 @@ if (el.editHolidayForm) {
     const endHalf = el.editHolidayForm.elements.endHalf.value || "pm";
     if (!start) return;
 
+    const isWorkTrip = Boolean(el.editHolidayForm.elements.workTrip?.checked);
     if (start && end) {
       el.editHolidayForm.elements.tripLength.value = String(calcTripLength(start, end, startHalf, endHalf));
-      el.editHolidayForm.elements.daysOffWork.value = String(businessDaysOffWork(start, end, startHalf, endHalf));
+      el.editHolidayForm.elements.daysOffWork.value = isWorkTrip ? "0" : String(businessDaysOffWork(start, end, startHalf, endHalf));
     } else {
       el.editHolidayForm.elements.tripLength.value = "";
       el.editHolidayForm.elements.daysOffWork.value = "";
@@ -2949,6 +2955,9 @@ if (el.editHolidayForm) {
   for (const node of el.editHolidayForm.querySelectorAll('input[name="startHalf"], input[name="endHalf"]')) {
     node.addEventListener("change", () => syncEditForm());
   }
+  if (el.editHolidayForm.elements.workTrip) {
+    el.editHolidayForm.elements.workTrip.addEventListener("change", () => syncEditForm());
+  }
 }
 
 if (el.editHolidayForm) el.editHolidayForm.addEventListener("submit", async (e) => {
@@ -2967,7 +2976,7 @@ if (el.editHolidayForm) el.editHolidayForm.addEventListener("submit", async (e) 
   const safeStatus = HOLIDAY_STATUSES.includes(status) ? status : "planning";
   const isWorkTrip = Boolean(form.elements.workTrip?.checked);
   const tripLength = calcTripLength(startDate, endDate, startHalf, endHalf);
-  const daysOffWork = businessDaysOffWork(startDate, endDate, startHalf, endHalf);
+  const daysOffWork = isWorkTrip ? 0 : businessDaysOffWork(startDate, endDate, startHalf, endHalf);
   const selected = Array.from(el.editHolidayForm.querySelectorAll('input[name="editPerson"]:checked')).map((n) => n.value);
 
   if (!id || !location || !startDate || !endDate || !tripLength) {
@@ -2979,7 +2988,7 @@ if (el.editHolidayForm) el.editHolidayForm.addEventListener("submit", async (e) 
     return;
   }
   const peopleDays = {};
-  for (const name of selected) peopleDays[name] = Number(daysOffWork.toFixed(2));
+  for (const name of selected) peopleDays[name] = Number((isWorkTrip ? tripLength : daysOffWork).toFixed(2));
 
   const previousHoliday = state.holidays.find((h) => String(h.id) === String(id));
   const previousYear = previousHoliday ? new Date(previousHoliday.startDate).getFullYear() : null;
