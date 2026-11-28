@@ -6,6 +6,7 @@ const PACKING_LIST_URL = "https://benselby2a.github.io/packinglist/";
 const HIDE_COMPLETED_STORAGE_KEY = "holidayPlanner.hideCompletedTrips";
 const SELECTED_YEAR_STORAGE_KEY = "holidayPlanner.selectedYear";
 const HEATMAP_FREE_STORAGE_KEY = "holidayPlanner.heatmapShowFree";
+const HEATMAP_WORK_STORAGE_KEY = "holidayPlanner.heatmapShowWork";
 let statusToastTimer = null;
 const inHub = window !== window.parent;
 
@@ -95,6 +96,25 @@ function writeHeatmapFreePref(value) {
   }
 }
 
+// Defaults to shown (missing key reads as not "0") - unlike the free-days
+// toggle, which defaults to hidden - so work trips aren't invisible by
+// default the first time this ships.
+function readHeatmapWorkPref() {
+  try {
+    return window.localStorage.getItem(HEATMAP_WORK_STORAGE_KEY) !== "0";
+  } catch (_) {
+    return true;
+  }
+}
+
+function writeHeatmapWorkPref(value) {
+  try {
+    window.localStorage.setItem(HEATMAP_WORK_STORAGE_KEY, value ? "1" : "0");
+  } catch (_) {
+    // Ignore localStorage access issues.
+  }
+}
+
 const state = {
   people: [],
   peopleNames: [],
@@ -103,6 +123,7 @@ const state = {
   year: readSelectedYearPref() ?? defaultPlannerYear(),
   hideCompleted: readHideCompletedPref(),
   showHeatmapFree: readHeatmapFreePref(),
+  showHeatmapWork: readHeatmapWorkPref(),
   view: "table",
   worldMapFeatures: null,
   worldMapNameIndex: null,
@@ -910,7 +931,7 @@ function renderPeopleSummary() {
       return `<span class="allowance-chip"><strong>${name}</strong>: <span class="${remainingClass}">${remaining}</span> remaining</span>`;
     })
     .join("");
-  if (el.allowanceSummary) el.allowanceSummary.innerHTML = `<div class="allowance-summary">${summaryChips}<label class="heatmap-values-toggle"><input type="checkbox" id="heatmap-free-check" ${state.showHeatmapFree ? "checked" : ""} /><span>Include weekends &amp; bank holidays</span></label></div>`;
+  if (el.allowanceSummary) el.allowanceSummary.innerHTML = `<div class="allowance-summary">${summaryChips}<label class="heatmap-values-toggle"><input type="checkbox" id="heatmap-free-check" ${state.showHeatmapFree ? "checked" : ""} /><span>Weekend/BH</span></label><label class="heatmap-values-toggle"><input type="checkbox" id="heatmap-work-check" ${state.showHeatmapWork ? "checked" : ""} /><span>Work</span></label></div>`;
   if (el.allowanceYearLabel) el.allowanceYearLabel.textContent = String(state.year);
   if (el.allowancePerson) {
     const prevSelected = el.allowancePerson.value;
@@ -997,6 +1018,7 @@ function renderHolidayHeatmap() {
   const colorFor = (name) => HEATMAP_COLORS[Math.max(0, state.peopleNames.indexOf(name)) % HEATMAP_COLORS.length];
   const fmtDays = (d) => (Number.isInteger(d) ? String(d) : d.toFixed(1));
   const showFree = state.showHeatmapFree;
+  const showWork = state.showHeatmapWork;
 
   // Per person, per (start) month: days off work, plus the free (weekend/bank-holiday)
   // portion of each trip (= trip length minus days off work), plus days on a work
@@ -1021,14 +1043,14 @@ function renderHolidayHeatmap() {
     }
   }
   const peopleInChart = state.peopleNames.filter((n) =>
-    monthPeople.some((m) => (m[n]?.worked || 0) > 0 || (m[n]?.work || 0) > 0 || (showFree && (m[n]?.free || 0) > 0))
+    monthPeople.some((m) => (m[n]?.worked || 0) > 0 || (showWork && (m[n]?.work || 0) > 0) || (showFree && (m[n]?.free || 0) > 0))
   );
 
-  // Scale to the tallest single bar (worked + work, plus free when shown), not the month sum.
+  // Scale to the tallest single bar (worked, plus work/free when shown), not the month sum.
   let maxBar = 1;
   for (const m of monthPeople) {
     for (const slot of Object.values(m)) {
-      maxBar = Math.max(maxBar, slot.worked + slot.work + (showFree ? slot.free : 0));
+      maxBar = Math.max(maxBar, slot.worked + (showWork ? slot.work : 0) + (showFree ? slot.free : 0));
     }
   }
   // Pick a tidy axis step (1/2/5 × 10ⁿ) that fits the displayed maximum.
@@ -1059,12 +1081,12 @@ function renderHolidayHeatmap() {
       const perPerson = monthPeople[idx];
       const past = isPastMonth(idx);
       const personBars = peopleInChart
-        .filter((n) => (perPerson[n]?.worked || 0) > 0 || (perPerson[n]?.work || 0) > 0 || (showFree && (perPerson[n]?.free || 0) > 0))
+        .filter((n) => (perPerson[n]?.worked || 0) > 0 || (showWork && (perPerson[n]?.work || 0) > 0) || (showFree && (perPerson[n]?.free || 0) > 0))
         .map((n) => {
           const { worked = 0, free = 0, work = 0 } = perPerson[n] || {};
           const workedH = (worked / niceMax) * PLOT_H;
           const freeH = showFree ? (free / niceMax) * PLOT_H : 0;
-          const workH = (work / niceMax) * PLOT_H;
+          const workH = showWork ? (work / niceMax) * PLOT_H : 0;
           const freeSeg = freeH > 0
             ? `<div class="seg seg-free" style="height:${freeH.toFixed(2)}px;--seg-color:${colorFor(n)}"></div>`
             : "";
@@ -1090,7 +1112,7 @@ function renderHolidayHeatmap() {
     : "";
   // A work trip is normally one person, not the household, so the legend
   // names who it was rather than a single unattributed "Work trip" swatch.
-  const peopleWithWorkTrip = state.peopleNames.filter((n) => monthPeople.some((m) => (m[n]?.work || 0) > 0));
+  const peopleWithWorkTrip = showWork ? state.peopleNames.filter((n) => monthPeople.some((m) => (m[n]?.work || 0) > 0)) : [];
   const workLegend = peopleWithWorkTrip
     .map((n) => `<span><span class="legend-swatch legend-work"></span>${n} Work Trip</span>`)
     .join("");
@@ -1137,14 +1159,14 @@ function renderHolidayHeatmap() {
       }
       const idx = Number(wrap.dataset.month);
       const perPerson = monthPeople[idx];
-      const participants = peopleInChart.filter((n) => (perPerson[n]?.worked || 0) > 0 || (perPerson[n]?.work || 0) > 0);
+      const participants = peopleInChart.filter((n) => (perPerson[n]?.worked || 0) > 0 || (showWork && (perPerson[n]?.work || 0) > 0));
       const rows = participants.length
         ? participants
             .map((n) => {
               const { worked = 0, free = 0, work = 0 } = perPerson[n];
               const freeBit = showFree && free > 0 ? ` <span class="tip-muted">+${fmtDays(free)} free</span>` : "";
               const offBit = worked > 0 ? `<strong>${fmtDays(worked)}</strong> off${freeBit}` : "";
-              const workBit = work > 0 ? `<span class="tip-muted">${worked > 0 ? ", " : ""}${fmtDays(work)} on work trip</span>` : "";
+              const workBit = showWork && work > 0 ? `<span class="tip-muted">${worked > 0 ? ", " : ""}${fmtDays(work)} on work trip</span>` : "";
               return `<div class="tip-row"><span class="tip-dot" style="background:${colorFor(n)}"></span>${n}: ${offBit}${workBit}</div>`;
             })
             .join("")
@@ -1169,6 +1191,14 @@ function renderHolidayHeatmap() {
     freeCheck.addEventListener("change", () => {
       state.showHeatmapFree = freeCheck.checked;
       writeHeatmapFreePref(freeCheck.checked);
+      renderHolidayHeatmap();
+    });
+  }
+  const workCheck = document.getElementById("heatmap-work-check");
+  if (workCheck) {
+    workCheck.addEventListener("change", () => {
+      state.showHeatmapWork = workCheck.checked;
+      writeHeatmapWorkPref(workCheck.checked);
       renderHolidayHeatmap();
     });
   }
@@ -2103,7 +2133,7 @@ function renderHolidayTable() {
       return `
       <tr class="${pastClass}">
         <td>${h.location}</td>
-        <td><span class="tag status-${statusLabel}">${statusLabel}</span>${h.isWorkTrip ? ` <span class="tag tag-work">Work</span>` : ""}</td>
+        <td><span class="tag status-${statusLabel}">${statusLabel}</span>${h.isWorkTrip ? ` <span class="tag tag-work">work</span>` : ""}</td>
         <td>${(h.countries && h.countries.length ? h.countries : [h.country]).filter(Boolean).join(", ") || "-"}</td>
         <td>${startDisplay}</td>
         <td>${endDisplay}</td>
@@ -2125,7 +2155,7 @@ function renderHolidayTable() {
               <strong>${h.location}</strong>
               <span class="trip-mobile-actions-inline">
                 <span class="tag trip-mobile-status-tag status-${statusLabel}">${statusLabel}</span>
-                ${h.isWorkTrip ? `<span class="tag tag-work">Work</span>` : ""}
+                ${h.isWorkTrip ? `<span class="tag tag-work">work</span>` : ""}
                 <button type="button" class="edit-trip trip-mobile-edit" data-id="${h.id}">Edit</button>
                 <a class="pack-trip-link trip-mobile-edit" href="${packLink}">PlanIt</a>
               </span>
