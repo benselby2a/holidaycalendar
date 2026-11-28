@@ -997,31 +997,36 @@ function renderHolidayHeatmap() {
   const showFree = state.showHeatmapFree;
 
   // Per person, per (start) month: days off work, plus the free (weekend/bank-holiday)
-  // portion of each trip (= trip length minus days off work). Half days stay fractional.
+  // portion of each trip (= trip length minus days off work), plus days on a work
+  // trip (its own bucket - it's not annual leave, so it never adds to worked/free).
+  // Half days stay fractional.
   const monthPeople = Array.from({ length: 12 }, () => ({}));
   for (const h of holidaysForYear(year)) {
-    if (h.isWorkTrip) continue;
     const monthIdx = parseDate(h.startDate).getMonth();
     const tripLen = Math.max(0, tripLengthDays(h));
     const off = Number(h.daysOffWork || 0);
-    const free = Math.max(0, tripLen - off);
+    const free = h.isWorkTrip ? 0 : Math.max(0, tripLen - off);
     for (const [name, days] of Object.entries(h.peopleDays || {})) {
       const w = Number(days) || 0;
       if (w <= 0 && free <= 0) continue;
-      const slot = monthPeople[monthIdx][name] || (monthPeople[monthIdx][name] = { worked: 0, free: 0 });
-      slot.worked += w;
-      slot.free += free;
+      const slot = monthPeople[monthIdx][name] || (monthPeople[monthIdx][name] = { worked: 0, free: 0, work: 0 });
+      if (h.isWorkTrip) {
+        slot.work += w;
+      } else {
+        slot.worked += w;
+        slot.free += free;
+      }
     }
   }
   const peopleInChart = state.peopleNames.filter((n) =>
-    monthPeople.some((m) => (m[n]?.worked || 0) > 0 || (showFree && (m[n]?.free || 0) > 0))
+    monthPeople.some((m) => (m[n]?.worked || 0) > 0 || (m[n]?.work || 0) > 0 || (showFree && (m[n]?.free || 0) > 0))
   );
 
-  // Scale to the tallest single bar (worked, plus free when shown), not the month sum.
+  // Scale to the tallest single bar (worked + work, plus free when shown), not the month sum.
   let maxBar = 1;
   for (const m of monthPeople) {
     for (const slot of Object.values(m)) {
-      maxBar = Math.max(maxBar, slot.worked + (showFree ? slot.free : 0));
+      maxBar = Math.max(maxBar, slot.worked + slot.work + (showFree ? slot.free : 0));
     }
   }
   // Pick a tidy axis step (1/2/5 × 10ⁿ) that fits the displayed maximum.
@@ -1052,15 +1057,19 @@ function renderHolidayHeatmap() {
       const perPerson = monthPeople[idx];
       const past = isPastMonth(idx);
       const personBars = peopleInChart
-        .filter((n) => (perPerson[n]?.worked || 0) > 0 || (showFree && (perPerson[n]?.free || 0) > 0))
+        .filter((n) => (perPerson[n]?.worked || 0) > 0 || (perPerson[n]?.work || 0) > 0 || (showFree && (perPerson[n]?.free || 0) > 0))
         .map((n) => {
-          const { worked = 0, free = 0 } = perPerson[n] || {};
+          const { worked = 0, free = 0, work = 0 } = perPerson[n] || {};
           const workedH = (worked / niceMax) * PLOT_H;
           const freeH = showFree ? (free / niceMax) * PLOT_H : 0;
+          const workH = (work / niceMax) * PLOT_H;
           const freeSeg = freeH > 0
             ? `<div class="seg seg-free" style="height:${freeH.toFixed(2)}px;--seg-color:${colorFor(n)}"></div>`
             : "";
-          return `<div class="person-bar"><div class="seg seg-worked" style="height:${workedH.toFixed(2)}px;background:${colorFor(n)}"></div>${freeSeg}</div>`;
+          const workSeg = workH > 0
+            ? `<div class="seg seg-work" style="height:${workH.toFixed(2)}px"></div>`
+            : "";
+          return `<div class="person-bar"><div class="seg seg-worked" style="height:${workedH.toFixed(2)}px;background:${colorFor(n)}"></div>${freeSeg}${workSeg}</div>`;
         })
         .join("");
       return `<div class="month-bar-wrap${past ? " month-past" : ""}" data-month="${idx}"><div class="month-group">${personBars}</div></div>`;
@@ -1076,6 +1085,10 @@ function renderHolidayHeatmap() {
     : `<span>No holiday booked yet for ${year}</span>`;
   const freeLegend = showFree
     ? `<span><span class="legend-swatch legend-free"></span>Weekend / bank holiday</span>`
+    : "";
+  const hasWorkTripDays = monthPeople.some((m) => Object.values(m).some((slot) => slot.work > 0));
+  const workLegend = hasWorkTripDays
+    ? `<span><span class="legend-swatch legend-work"></span>Work trip</span>`
     : "";
 
   el.holidayHeatmap.innerHTML = `
@@ -1101,6 +1114,7 @@ function renderHolidayHeatmap() {
       <div class="heatmap-legend">
         ${legendPeople}
         ${freeLegend}
+        ${workLegend}
       </div>
     </div>
   `;
@@ -1119,13 +1133,15 @@ function renderHolidayHeatmap() {
       }
       const idx = Number(wrap.dataset.month);
       const perPerson = monthPeople[idx];
-      const participants = peopleInChart.filter((n) => (perPerson[n]?.worked || 0) > 0);
+      const participants = peopleInChart.filter((n) => (perPerson[n]?.worked || 0) > 0 || (perPerson[n]?.work || 0) > 0);
       const rows = participants.length
         ? participants
             .map((n) => {
-              const { worked, free } = perPerson[n];
+              const { worked = 0, free = 0, work = 0 } = perPerson[n];
               const freeBit = showFree && free > 0 ? ` <span class="tip-muted">+${fmtDays(free)} free</span>` : "";
-              return `<div class="tip-row"><span class="tip-dot" style="background:${colorFor(n)}"></span>${n}: <strong>${fmtDays(worked)}</strong> off${freeBit}</div>`;
+              const offBit = worked > 0 ? `<strong>${fmtDays(worked)}</strong> off${freeBit}` : "";
+              const workBit = work > 0 ? `<span class="tip-muted">${worked > 0 ? ", " : ""}${fmtDays(work)} work trip</span>` : "";
+              return `<div class="tip-row"><span class="tip-dot" style="background:${colorFor(n)}"></span>${n}: ${offBit}${workBit}</div>`;
             })
             .join("")
         : `<div class="tip-row tip-muted">No holiday booked</div>`;
@@ -1703,12 +1719,16 @@ function renderCountryMap() {
     for (const country of countries) {
       const mapName = matchCountryToMapName(country, state.worldMapNameIndex);
       if (!mapName) continue;
-      const entry = statusByCountry.get(mapName) || { past: false, current: false, due: false, trips: [] };
+      const entry = statusByCountry.get(mapName) || { past: false, current: false, due: false, trips: [], workOnly: true };
       if (hYear < year) entry.past = true;
       else if (hYear === year) {
         if (h.startDate <= today) entry.current = true;
         else entry.due = true;
       }
+      // A country stays "work" on the map only while every trip that's
+      // touched it so far was a work trip - one real holiday there and it's
+      // "visited" like any other, since that's not purely a work destination.
+      if (!h.isWorkTrip) entry.workOnly = false;
       entry.trips.push(`${h.location || country} (${hYear})`);
       statusByCountry.set(mapName, entry);
     }
@@ -1732,8 +1752,10 @@ function renderCountryMap() {
   // or further trips still due. Purple is reserved for the one case where
   // nothing has happened yet this year but there's a future trip due to a
   // country already visited in some past year — i.e. genuinely "revisiting".
-  const effectiveCategory = (cats) => {
+  const effectiveCategory = (entry) => {
+    const cats = categoriesFor(entry);
     if (!cats.length) return null;
+    if (entry?.workOnly) return "work";
     if (cats.includes("current")) return "current";
     if (cats.includes("past") && cats.includes("due")) return "returning";
     if (cats.includes("due")) return "due";
@@ -1885,12 +1907,11 @@ function renderCountryMap() {
   svg.setAttribute("aria-label", `Map of countries visited up to ${year}`);
   svg.querySelectorAll(".map-country").forEach((node) => {
     const entry = statusByCountry.get(node.dataset.name);
-    const cats = categoriesFor(entry);
     // Tiny countries render both a <path> and a marker <circle> sharing the same
     // data-name — keep the marker class distinct from the (mutually exclusive)
     // category classes rather than deriving it from the element type each time.
     let cls = node.dataset.marker ? "map-country map-country-marker" : "map-country";
-    const effective = effectiveCategory(cats);
+    const effective = effectiveCategory(entry);
     if (effective) cls += ` map-country-${effective}`;
     node.setAttribute("class", cls);
     node.dataset.summary = entry ? entry.trips.join(", ") : "";
@@ -1899,7 +1920,7 @@ function renderCountryMap() {
   const labelsGroup = svg.querySelector(".map-labels");
   if (labelsGroup) {
     const candidates = state.worldMapFeatures
-      .map((f) => ({ ...f, category: effectiveCategory(categoriesFor(statusByCountry.get(f.name))) }))
+      .map((f) => ({ ...f, category: effectiveCategory(statusByCountry.get(f.name)) }))
       .filter((f) => f.labelPos && f.category);
     placeMapLabels(labelsGroup, candidates);
   }
@@ -1923,7 +1944,7 @@ function renderCountryMap() {
       if (cats.includes("current")) visitedThisYearCount += 1;
     }
     if (cats.includes("due")) dueCount += 1;
-    const effective = effectiveCategory(cats);
+    const effective = effectiveCategory(entry);
     if (effective) categoriesPresent.add(effective);
   }
 
@@ -1934,6 +1955,7 @@ function renderCountryMap() {
       { key: "current", cls: "map-legend-current", label: "Visited this year" },
       { key: "due", cls: "map-legend-due", label: "Due to be visited" },
       { key: "returning", cls: "map-legend-returning", label: "Revisiting this year" },
+      { key: "work", cls: "map-legend-work", label: "Work trip only" },
     ];
     legendEl.innerHTML = LEGEND_ITEMS.filter((item) => categoriesPresent.has(item.key))
       .map((item) => `<span><span class="legend-swatch ${item.cls}"></span>${item.label}</span>`)

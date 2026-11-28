@@ -18,6 +18,7 @@
   --map-due: #d97706;
   --map-returning: #7c3aed;
   --map-empty: #e5e7eb;
+  --work-trip-color: #64748b;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
@@ -68,6 +69,7 @@
   --map-due: #fbbf24;
   --map-returning: #a78bfa;
   --map-empty: #2a2e3a;
+  --work-trip-color: #94a3b8;
   --input-bg: #1e2130;
   --table-stripe: #1e2130;
   --table-hover: rgba(45, 212, 191, 0.06);
@@ -1074,6 +1076,11 @@ tr:hover { background: var(--table-hover); }
   border-bottom: 1px solid var(--line);
 }
 
+.seg-work {
+  background-color: var(--work-trip-color);
+  border-bottom: 1px solid var(--line);
+}
+
 .month-labels {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1092,6 +1099,10 @@ tr:hover { background: var(--table-hover); }
 .legend-free {
   background-color: var(--card);
   background-image: repeating-linear-gradient(45deg, var(--text) 0 3px, rgba(255, 255, 255, 0) 3px 6px);
+}
+
+.legend-work {
+  background-color: var(--work-trip-color);
 }
 
 /* ── Burndown ──────────────────────── */
@@ -1350,6 +1361,7 @@ tr:hover { background: var(--table-hover); }
 .map-country-current { fill: var(--map-current); cursor: pointer; }
 .map-country-due { fill: var(--map-due); cursor: pointer; }
 .map-country-returning { fill: var(--map-returning); cursor: pointer; }
+.map-country-work { fill: var(--work-trip-color); cursor: pointer; }
 
 .map-country:hover { stroke: var(--line-strong); stroke-width: 1; }
 
@@ -1370,6 +1382,7 @@ tr:hover { background: var(--table-hover); }
 .map-legend-current { background: var(--map-current); }
 .map-legend-due { background: var(--map-due); }
 .map-legend-returning { background: var(--map-returning); }
+.map-legend-work { background: var(--work-trip-color); }
 
 .map-country-label {
   font-size: 6px;
@@ -1387,6 +1400,7 @@ tr:hover { background: var(--table-hover); }
 .map-country-label-current { fill: var(--map-current); }
 .map-country-label-due { fill: var(--map-due); }
 .map-country-label-returning { fill: var(--map-returning); }
+.map-country-label-work { fill: var(--work-trip-color); }
 
 .map-label-line {
   stroke: var(--muted);
