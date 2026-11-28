@@ -275,6 +275,8 @@ const el = {
   allowanceCancel: document.getElementById("allowance-cancel"),
   addHolidayModal: document.getElementById("add-holiday-modal"),
   addHolidayCancel: document.getElementById("add-holiday-cancel"),
+  holidayHeading: document.getElementById("holiday-heading"),
+  holidayFormSubmit: document.getElementById("holiday-form-submit"),
   editModal: document.getElementById("edit-modal"),
   editHolidayForm: document.getElementById("edit-holiday-form"),
   removeHoliday: document.getElementById("remove-holiday"),
@@ -2334,6 +2336,16 @@ function closeAllowanceModal() {
   el.allowanceModal.classList.add("hidden");
 }
 
+// The add-holiday modal's heading and submit button read "Add Holiday" by
+// default, but call this a "Trip" instead once it's flagged as a work trip -
+// it's no longer annual leave, so "Holiday" would be misleading.
+function syncAddHolidayFormLabels() {
+  const isWorkTrip = Boolean(el.holidayForm?.elements.workTrip?.checked);
+  const label = isWorkTrip ? "Add Trip" : "Add Holiday";
+  if (el.holidayHeading) el.holidayHeading.textContent = label;
+  if (el.holidayFormSubmit) el.holidayFormSubmit.textContent = label;
+}
+
 function openAddHolidayModal() {
   if (!el.addHolidayModal) return;
   if (el.holidayForm) {
@@ -2360,6 +2372,7 @@ function openAddHolidayModal() {
       el.holidayForm.elements.daysOffWork.value = String(businessDaysOffWork(defaultIso, defaultIso, startHalf, endHalf));
     }
     setHolidayFormStatusDefault();
+    syncAddHolidayFormLabels();
   }
   el.addHolidayModal.classList.remove("hidden");
 }
@@ -2872,6 +2885,9 @@ if (el.holidayForm) {
     const target = evt.target;
     if (target && target.matches('input[name="person"], input[name="workTrip"]')) {
       updateHolidayAllowanceWarning();
+    }
+    if (target && target.matches('input[name="workTrip"]')) {
+      syncAddHolidayFormLabels();
     }
   });
   for (const node of el.holidayForm.querySelectorAll('input[name="startHalf"], input[name="endHalf"]')) {
