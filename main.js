@@ -2155,7 +2155,7 @@ function renderHolidayTable() {
               <strong>${h.location}</strong>
               <span class="trip-mobile-actions-inline">
                 <span class="tag trip-mobile-status-tag status-${statusLabel}">${statusLabel}</span>
-                ${h.isWorkTrip ? `<span class="tag tag-work">work</span>` : ""}
+                ${h.isWorkTrip ? `<span class="tag trip-mobile-status-tag tag-work">work</span>` : ""}
                 <button type="button" class="edit-trip trip-mobile-edit" data-id="${h.id}">Edit</button>
                 <a class="pack-trip-link trip-mobile-edit" href="${packLink}">PlanIt</a>
               </span>
