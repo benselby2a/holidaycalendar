@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./icons/icon.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261128-6" />
+    <link rel="stylesheet" href="styles.css?v=20261130-1" />
     <link rel="stylesheet" href="pack.css?v=20260905-3" />
     <script>
       if (window !== window.parent) {
@@ -111,10 +111,26 @@
       </section>
 
       <div class="utility-actions">
+        <button id="open-packing-catalog" class="secondary-utility-btn" type="button">Packing List</button>
         <button id="open-people" class="secondary-utility-btn" type="button">People Setup</button>
       </div>
 
     </main>
+
+    <div id="packing-catalog-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="packing-catalog-heading">
+      <div class="modal-card">
+        <div class="panel-head">
+          <h2 id="packing-catalog-heading">Packing List</h2>
+          <button id="packing-catalog-cancel" type="button">Close</button>
+        </div>
+        <p class="packing-catalog-intro">
+          Everything in your packing catalogue, read-only. Tick what you want,
+          then tap each one to add it to Reminders — works in Safari on
+          iPhone, iPad, or Mac.
+        </p>
+        <div id="packing-catalog-list"></div>
+      </div>
+    </div>
 
     <div id="people-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="people-heading">
       <div class="modal-card">
@@ -368,7 +384,7 @@
     </template>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-    <script src="main.js?v=20261128-7"></script>
+    <script src="main.js?v=20261130-1"></script>
     <script src="pack.js?v=20260905-4"></script>
   </body>
 </html>

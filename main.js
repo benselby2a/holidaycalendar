@@ -3,6 +3,12 @@ const SUPABASE_ANON_KEY = "sb_publishable_xlNQ_QudJNUlMLjWpr0iJA_YgO87tox";
 // Same Supabase project, separate app/schema (packing_list). "Pack" links
 // on each trip open that app straight into (or importing) this trip.
 const PACKING_LIST_URL = "https://benselby2a.github.io/packinglist/";
+// Same project, read-only direct REST access to the packing_list schema's
+// item catalogue - same technique pack.js uses (Accept-Profile header, not a
+// second supabase-js client), just for one table and GET only.
+const PACKING_LIST_SCHEMA = "packing_list";
+const PACKING_HOUSEHOLD_ID = "shared-household";
+const PACKING_CATEGORY_ORDER = ["Clothes", "Footwear", "Toiletries", "Health", "Tech", "Documents", "Food And Drink", "Other"];
 const HIDE_COMPLETED_STORAGE_KEY = "holidayPlanner.hideCompletedTrips";
 const SELECTED_YEAR_STORAGE_KEY = "holidayPlanner.selectedYear";
 const HEATMAP_FREE_STORAGE_KEY = "holidayPlanner.heatmapShowFree";
@@ -269,6 +275,10 @@ const el = {
   peopleModal: document.getElementById("people-modal"),
   peopleCancel: document.getElementById("people-cancel"),
   openPeople: document.getElementById("open-people"),
+  packingCatalogModal: document.getElementById("packing-catalog-modal"),
+  packingCatalogCancel: document.getElementById("packing-catalog-cancel"),
+  openPackingCatalog: document.getElementById("open-packing-catalog"),
+  packingCatalogList: document.getElementById("packing-catalog-list"),
   openAddHoliday: document.getElementById("open-add-holiday"),
   personForm: document.getElementById("person-form"),
   holidayForm: document.getElementById("holiday-form"),
@@ -2468,6 +2478,94 @@ function closePeopleModal() {
   el.peopleModal.classList.add("hidden");
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+// GET-only, so a raw fetch rather than pack.js's full apiRequest (which also
+// handles writes) - same session token, same Accept-Profile override.
+async function fetchPackingCatalog() {
+  if (!db) return [];
+  const { data } = await db.auth.getSession();
+  const token = data?.session?.access_token || SUPABASE_ANON_KEY;
+  const qs = new URLSearchParams({
+    select: "name,category",
+    household_id: `eq.${PACKING_HOUSEHOLD_ID}`,
+    deleted_at: "is.null",
+    order: "category.asc,sort_order.asc,name.asc",
+  }).toString();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/standard_items?${qs}`, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`,
+        "Accept-Profile": PACKING_LIST_SCHEMA,
+      },
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch (_) {
+    return [];
+  }
+}
+
+function packingReminderUrl(name) {
+  return `x-apple-reminderkit://REMCDReminder/create?title=${encodeURIComponent(name)}`;
+}
+
+function renderPackingCatalog(items) {
+  if (!el.packingCatalogList) return;
+  if (!items.length) {
+    el.packingCatalogList.innerHTML = `<p>No packing items saved yet.</p>`;
+    return;
+  }
+  const byCategory = new Map();
+  for (const item of items) {
+    const cat = item.category || "Other";
+    if (!byCategory.has(cat)) byCategory.set(cat, []);
+    byCategory.get(cat).push(item);
+  }
+  const orderedCats = [
+    ...PACKING_CATEGORY_ORDER.filter((c) => byCategory.has(c)),
+    ...Array.from(byCategory.keys()).filter((c) => !PACKING_CATEGORY_ORDER.includes(c)),
+  ];
+  const groupsMarkup = orderedCats
+    .map((cat) => {
+      const rows = byCategory
+        .get(cat)
+        .map(
+          (item) => `
+        <label class="packing-catalog-item">
+          <input type="checkbox" class="packing-catalog-check" value="${escapeHtml(item.name)}" />
+          <span>${escapeHtml(item.name)}</span>
+        </label>`
+        )
+        .join("");
+      return `<div class="packing-catalog-group"><h4>${escapeHtml(cat)}</h4>${rows}</div>`;
+    })
+    .join("");
+  el.packingCatalogList.innerHTML = `
+    ${groupsMarkup}
+    <div class="packing-catalog-actions">
+      <button type="button" id="packing-catalog-make-reminders">Create Reminders for Selected</button>
+    </div>
+    <div id="packing-catalog-reminder-links"></div>
+  `;
+}
+
+async function openPackingCatalogModal() {
+  if (!el.packingCatalogModal) return;
+  el.packingCatalogModal.classList.remove("hidden");
+  if (el.packingCatalogList) el.packingCatalogList.innerHTML = `<p>Loading items…</p>`;
+  const items = await fetchPackingCatalog();
+  renderPackingCatalog(items);
+}
+
+function closePackingCatalogModal() {
+  if (!el.packingCatalogModal) return;
+  el.packingCatalogModal.classList.add("hidden");
+}
+
 function renderBankHolidayList() {
   if (!el.bankHolidayList) return;
   const rows = state.bankHolidays
@@ -2770,6 +2868,22 @@ if (el.editCancel) el.editCancel.addEventListener("click", () => closeEditHolida
 if (el.openPeople) el.openPeople.addEventListener("click", () => openPeopleModal());
 if (el.openAddHoliday) el.openAddHoliday.addEventListener("click", () => openAddHolidayModal());
 if (el.peopleCancel) el.peopleCancel.addEventListener("click", () => closePeopleModal());
+if (el.openPackingCatalog) el.openPackingCatalog.addEventListener("click", () => openPackingCatalogModal());
+if (el.packingCatalogCancel) el.packingCatalogCancel.addEventListener("click", () => closePackingCatalogModal());
+if (el.packingCatalogList) el.packingCatalogList.addEventListener("click", (e) => {
+  if (!e.target.closest("#packing-catalog-make-reminders")) return;
+  const checked = Array.from(el.packingCatalogList.querySelectorAll(".packing-catalog-check:checked")).map((n) => n.value);
+  const linksEl = document.getElementById("packing-catalog-reminder-links");
+  if (!linksEl) return;
+  if (!checked.length) {
+    linksEl.innerHTML = `<p class="packing-catalog-hint">Tick at least one item first.</p>`;
+    return;
+  }
+  linksEl.innerHTML = `
+    <p class="packing-catalog-hint">Tap each one to add it to Reminders:</p>
+    ${checked.map((name) => `<a class="packing-reminder-link" href="${packingReminderUrl(name)}">+ Add "${escapeHtml(name)}" to Reminders</a>`).join("")}
+  `;
+});
 if (el.openAllowance) el.openAllowance.addEventListener("click", () => openAllowanceModal());
 if (el.allowanceCancel) el.allowanceCancel.addEventListener("click", () => closeAllowanceModal());
 if (el.addHolidayCancel) el.addHolidayCancel.addEventListener("click", () => closeAddHolidayModal());
