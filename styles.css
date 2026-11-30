@@ -486,7 +486,14 @@ button.danger {
 }
 
 .packing-catalog-actions {
-  margin-top: 16px;
+  position: sticky;
+  top: -1px;
+  z-index: 5;
+  margin: -4px -4px 10px;
+  padding: 10px 4px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 10px -8px rgba(17, 24, 39, 0.3);
 }
 
 .packing-catalog-hint {

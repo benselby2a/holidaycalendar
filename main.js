@@ -2545,11 +2545,11 @@ function renderPackingCatalog(items) {
     })
     .join("");
   el.packingCatalogList.innerHTML = `
-    ${groupsMarkup}
     <div class="packing-catalog-actions">
       <button type="button" id="packing-catalog-make-reminders">Create Reminders for Selected</button>
+      <div id="packing-catalog-reminder-links"></div>
     </div>
-    <div id="packing-catalog-reminder-links"></div>
+    ${groupsMarkup}
   `;
 }
 
@@ -2879,9 +2879,13 @@ if (el.packingCatalogList) el.packingCatalogList.addEventListener("click", (e) =
     linksEl.innerHTML = `<p class="packing-catalog-hint">Tick at least one item first.</p>`;
     return;
   }
+  // target="_top" so the custom x-apple-reminderkit:// scheme navigates the
+  // real top-level page rather than this app's own iframe when it's running
+  // embedded in the hub - a sub-frame navigating to a non-http(s) scheme is
+  // what was silently failing there.
   linksEl.innerHTML = `
     <p class="packing-catalog-hint">Tap each one to add it to Reminders:</p>
-    ${checked.map((name) => `<a class="packing-reminder-link" href="${packingReminderUrl(name)}">+ Add "${escapeHtml(name)}" to Reminders</a>`).join("")}
+    ${checked.map((name) => `<a class="packing-reminder-link" target="_top" href="${packingReminderUrl(name)}">+ Add "${escapeHtml(name)}" to Reminders</a>`).join("")}
   `;
 });
 if (el.openAllowance) el.openAllowance.addEventListener("click", () => openAllowanceModal());
