@@ -2509,8 +2509,18 @@ async function fetchPackingCatalog() {
   }
 }
 
+// x-apple-reminderkit:// (tried first) is an undocumented private scheme -
+// on current iOS it just opens Reminders without creating anything, which is
+// exactly the "switches over but doesn't add it" symptom. Shortcuts is
+// Apple's own, documented way to automate adding a reminder from a URL, so
+// that's what this actually uses - it just needs a one-time Shortcut set up
+// on the device first (see PACKING_REMINDER_SHORTCUT_NAME below + the modal
+// copy), since there's no equivalent "just works" scheme Apple supports.
+const PACKING_REMINDER_SHORTCUT_NAME = "Add Packing Reminder";
+
 function packingReminderUrl(name) {
-  return `x-apple-reminderkit://REMCDReminder/create?title=${encodeURIComponent(name)}`;
+  const params = new URLSearchParams({ name: PACKING_REMINDER_SHORTCUT_NAME, input: "text", text: name });
+  return `shortcuts://run-shortcut?${params.toString()}`;
 }
 
 function renderPackingCatalog(items) {

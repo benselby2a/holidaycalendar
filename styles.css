@@ -466,6 +466,22 @@ button.danger {
   margin-top: 4px;
 }
 
+.packing-catalog-setup {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.packing-catalog-setup summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.packing-catalog-setup p {
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+
 .packing-catalog-group {
   margin-top: 14px;
 }
