@@ -2518,8 +2518,12 @@ async function fetchPackingCatalog() {
 // copy), since there's no equivalent "just works" scheme Apple supports.
 const PACKING_REMINDER_SHORTCUT_NAME = "Add Packing Reminder";
 
-function packingReminderUrl(name) {
-  const params = new URLSearchParams({ name: PACKING_REMINDER_SHORTCUT_NAME, input: "text", text: name });
+// One combined run rather than one per item: the shortcut's input only
+// carries a single string, so the selected names go in newline-separated
+// and the shortcut splits that back into a list before handing it to "Add
+// New Reminders" - which, given a list, creates one reminder per entry.
+function packingReminderUrl(names) {
+  const params = new URLSearchParams({ name: PACKING_REMINDER_SHORTCUT_NAME, input: "text", text: names.join("\n") });
   return `shortcuts://run-shortcut?${params.toString()}`;
 }
 
@@ -2889,14 +2893,14 @@ if (el.packingCatalogList) el.packingCatalogList.addEventListener("click", (e) =
     linksEl.innerHTML = `<p class="packing-catalog-hint">Tick at least one item first.</p>`;
     return;
   }
-  // target="_top" so the custom x-apple-reminderkit:// scheme navigates the
-  // real top-level page rather than this app's own iframe when it's running
-  // embedded in the hub - a sub-frame navigating to a non-http(s) scheme is
-  // what was silently failing there.
+  // target="_top" so the shortcuts:// scheme navigates the real top-level
+  // page rather than this app's own iframe when it's running embedded in
+  // the hub - a sub-frame navigating to a non-http(s) scheme is what was
+  // silently failing there.
+  const itemWord = checked.length === 1 ? "item" : "items";
   linksEl.innerHTML = `
-    <p class="packing-catalog-hint">Tap each one to add it to Reminders:</p>
-    ${checked.map((name) => `<a class="packing-reminder-link" target="_top" href="${packingReminderUrl(name)}">+ Add "${escapeHtml(name)}" to Reminders</a>`).join("")}
-  `;
+    <p class="packing-catalog-hint">One tap adds all ${checked.length} ${itemWord}:</p>
+    <a class="packing-reminder-link" target="_top" href="${packingReminderUrl(checked)}">+ Add ${checked.length} ${itemWord} to Reminders</a>`;
 });
 if (el.openAllowance) el.openAllowance.addEventListener("click", () => openAllowanceModal());
 if (el.allowanceCancel) el.allowanceCancel.addEventListener("click", () => closeAllowanceModal());

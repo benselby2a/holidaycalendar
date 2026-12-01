@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./icons/icon.svg" />
-    <link rel="stylesheet" href="styles.css?v=20261201-1" />
+    <link rel="stylesheet" href="styles.css?v=20261201-2" />
     <link rel="stylesheet" href="pack.css?v=20260905-3" />
     <script>
       if (window !== window.parent) {
@@ -124,20 +124,23 @@
           <button id="packing-catalog-cancel" type="button">Close</button>
         </div>
         <p class="packing-catalog-intro">
-          Everything in your packing catalogue, read-only. Tick what you want,
-          then tap each one to add it to Reminders — works on iPhone, iPad,
-          or Mac.
+          Everything in your packing catalogue, read-only. Tick what you
+          want, then one tap adds all of them to Reminders — works on
+          iPhone, iPad, or Mac.
         </p>
         <details class="packing-catalog-setup">
           <summary>One-time setup needed on your device</summary>
           <p>
             This uses the Shortcuts app, since Apple doesn't offer a working
             direct link into Reminders. In the Shortcuts app, create a new
-            shortcut named exactly <strong>Add Packing Reminder</strong>, add
-            an <strong>Add New Reminders</strong> action, tap its title
-            field, and set it to the <strong>Shortcut Input</strong>
-            variable. Do this once per device.
+            shortcut named exactly <strong>Add Packing Reminder</strong>
+            with these two actions in order:
           </p>
+          <ol>
+            <li><strong>Split Text</strong> — set "Split" to <strong>New Lines</strong>, input <strong>Shortcut Input</strong>.</li>
+            <li><strong>Add New Reminders</strong> — set its title field to the result of Split Text (tap the field, choose the variable).</li>
+          </ol>
+          <p>Do this once per device.</p>
         </details>
         <div id="packing-catalog-list"></div>
       </div>
@@ -395,7 +398,7 @@
     </template>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-    <script src="main.js?v=20261201-1"></script>
+    <script src="main.js?v=20261201-2"></script>
     <script src="pack.js?v=20260905-4"></script>
   </body>
 </html>
