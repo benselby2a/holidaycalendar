@@ -1789,6 +1789,10 @@ tr:hover { background: var(--table-hover); }
   #open-add-holiday { flex: 1 1 100%; min-height: 40px; font-size: 0.9rem; }
   #open-allowance, #open-bank-holidays { min-height: 34px; font-size: 0.8rem; }
 
+  .country-map-zoom-controls { gap: 6px; }
+  .country-map-zoom-btn { width: 40px; height: 40px; font-size: 1.2rem; }
+  #map-zoom-reset { font-size: 1rem; }
+
   .year-nav { width: 100%; justify-content: flex-start; order: 2; flex-wrap: wrap; }
   .top-year-controls > h3 { order: 1; text-align: center; }
 

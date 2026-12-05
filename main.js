@@ -1901,6 +1901,54 @@ function renderCountryMap() {
 
     let dragState = null;
     const DRAG_THRESHOLD_PX = 3;
+    // Two-finger pinch (touch devices) — tracked separately from single-
+    // pointer drag since both fingers are down at once. Scale comes from
+    // how the gap between the two touches changes; pan comes from how
+    // their midpoint moves, so a pinch can zoom and pan in the same motion
+    // the way a native map app does.
+    const activeTouches = new Map();
+    let pinchState = null;
+    const touchDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const touchMidpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const startPinch = () => {
+      const [a, b] = Array.from(activeTouches.values());
+      pinchState = {
+        startDist: touchDistance(a, b) || 1,
+        startScale: zoomView.scale,
+        startMid: touchMidpoint(a, b),
+        startViewX: zoomView.x,
+        startViewY: zoomView.y,
+      };
+      tip.hidden = true;
+    };
+    const movePinch = () => {
+      if (!pinchState || activeTouches.size !== 2) return;
+      const [a, b] = Array.from(activeTouches.values());
+      const dist = touchDistance(a, b) || 1;
+      const mid = touchMidpoint(a, b);
+      const scale = Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, pinchState.startScale * (dist / pinchState.startDist)));
+      const newW = WORLD_MAP_W / scale;
+      const newH = WORLD_MAP_H / scale;
+      const rect = svg.getBoundingClientRect();
+      // Anchor on the pinch's starting midpoint against the view as it was
+      // at pinch start (not the live, still-mutating zoomView), then apply
+      // the midpoint's own on-screen movement as an extra pan - keeps the
+      // point between your fingers still while the fingers themselves drift.
+      const startW = WORLD_MAP_W / pinchState.startScale;
+      const startH = WORLD_MAP_H / pinchState.startScale;
+      const ratioX = (pinchState.startMid.x - rect.left) / rect.width;
+      const ratioY = (pinchState.startMid.y - rect.top) / rect.height;
+      const px = pinchState.startViewX + ratioX * startW;
+      const py = pinchState.startViewY + ratioY * startH;
+      const dxSvg = ((mid.x - pinchState.startMid.x) / rect.width) * newW;
+      const dySvg = ((mid.y - pinchState.startMid.y) / rect.height) * newH;
+      zoomView.w = newW;
+      zoomView.h = newH;
+      zoomView.x = Math.min(WORLD_MAP_W - newW, Math.max(0, px - ratioX * newW - dxSvg));
+      zoomView.y = Math.min(WORLD_MAP_H - newH, Math.max(0, py - ratioY * newH - dySvg));
+      zoomView.scale = scale;
+      applyZoomView();
+    };
     const moveDrag = (e) => {
       if (!dragState || e.pointerId !== dragState.pointerId) return false;
       const dxClient = e.clientX - dragState.startClientX;
@@ -1925,18 +1973,56 @@ function renderCountryMap() {
     };
 
     svg.addEventListener("pointerdown", (e) => {
-      if (zoomView.scale > MAP_ZOOM_MIN) {
+      if (e.pointerType === "touch") {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        svg.setPointerCapture(e.pointerId);
+        if (activeTouches.size === 2) {
+          // A second finger landing cancels any single-finger drag already
+          // in progress from the first one, so the two gestures don't fight.
+          dragState = null;
+          wrap.classList.remove("is-dragging");
+          startPinch();
+          return;
+        }
+        if (activeTouches.size > 2) return;
+      }
+      if (!pinchState && zoomView.scale > MAP_ZOOM_MIN) {
         dragState = { pointerId: e.pointerId, startClientX: e.clientX, startClientY: e.clientY, startViewX: zoomView.x, startViewY: zoomView.y, moved: false };
         svg.setPointerCapture(e.pointerId);
       }
       showTip(e);
     });
     svg.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" && activeTouches.has(e.pointerId)) {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouches.size === 2) {
+          movePinch();
+          return;
+        }
+      }
       if (moveDrag(e)) return;
       showTip(e);
     });
-    svg.addEventListener("pointerup", endDrag);
-    svg.addEventListener("pointercancel", endDrag);
+    const endTouch = (e) => {
+      if (activeTouches.has(e.pointerId)) {
+        activeTouches.delete(e.pointerId);
+        // Lifting one finger mid-pinch shouldn't stop panning outright - hand
+        // off to a single-finger drag from wherever the remaining finger is,
+        // so it feels continuous rather than requiring a fresh touch.
+        if (pinchState && activeTouches.size === 1) {
+          pinchState = null;
+          const [[pointerId, pos]] = Array.from(activeTouches.entries());
+          if (zoomView.scale > MAP_ZOOM_MIN) {
+            dragState = { pointerId, startClientX: pos.x, startClientY: pos.y, startViewX: zoomView.x, startViewY: zoomView.y, moved: false };
+          }
+        } else if (activeTouches.size < 2) {
+          pinchState = null;
+        }
+      }
+      endDrag(e);
+    };
+    svg.addEventListener("pointerup", endTouch);
+    svg.addEventListener("pointercancel", endTouch);
     svg.addEventListener("pointerleave", () => { if (!dragState) tip.hidden = true; });
     svg.addEventListener("wheel", (e) => {
       e.preventDefault();
