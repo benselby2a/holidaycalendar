@@ -1798,12 +1798,19 @@ tr:hover { background: var(--table-hover); }
      (prev / select / next) stays - one row instead of three. A fixed
      3-column grid (not flex) pins the arrows to 44px either side of the
      select, so it can't wrap regardless of the select's own intrinsic
-     width in any given browser. */
-  .year-nav { width: 100%; order: 1; display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
+     width in any given browser.
+     Selectors below are scoped as ".top-year-controls .year-nav" rather
+     than plain ".year-nav" - .year-nav is itself a direct child <div> of
+     .top-year-controls, so the plain ".top-year-controls > div" rule
+     above (same media query, display:flex/flex-wrap:wrap) has higher
+     specificity (class+type beats a single class) and was silently
+     winning on display/flex-wrap, which is why this kept wrapping onto
+     three separate rows despite the grid rule being "correct" below. */
+  .top-year-controls .year-nav { width: 100%; order: 1; display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
   .top-year-controls > h3 { display: none; }
   .year-select-label { display: none; }
   #year-select { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; font-size: 0.9rem; }
-  .year-nav-btn { width: 100%; height: 44px; min-height: 44px; margin-top: 0; }
+  .year-nav .year-nav-btn { width: 100%; height: 44px; min-height: 44px; margin-top: 0; }
 
   .top-year-controls > div:last-child { order: 2; }
 
