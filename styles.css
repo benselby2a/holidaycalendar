@@ -1795,12 +1795,15 @@ tr:hover { background: var(--table-hover); }
 
   /* The big year heading (h3) and the "Year" label both just repeat what
      the select already shows, so on narrow screens only the compact row
-     (prev / select / next) stays - one row instead of three. */
-  .year-nav { width: 100%; order: 1; flex-wrap: nowrap; gap: 8px; }
+     (prev / select / next) stays - one row instead of three. A fixed
+     3-column grid (not flex) pins the arrows to 44px either side of the
+     select, so it can't wrap regardless of the select's own intrinsic
+     width in any given browser. */
+  .year-nav { width: 100%; order: 1; display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
   .top-year-controls > h3 { display: none; }
   .year-select-label { display: none; }
-  #year-select { flex: 1 1 auto; min-width: 0; width: auto; min-height: 40px; padding: 6px 10px; font-size: 0.9rem; }
-  .year-nav-btn { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin-top: 0; }
+  #year-select { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; font-size: 0.9rem; }
+  .year-nav-btn { width: 100%; height: 44px; min-height: 44px; margin-top: 0; }
 
   .top-year-controls > div:last-child { order: 2; }
 
