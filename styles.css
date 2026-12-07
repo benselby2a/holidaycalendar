@@ -1809,7 +1809,18 @@ tr:hover { background: var(--table-hover); }
   .top-year-controls .year-nav { width: 100%; order: 1; display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
   .top-year-controls > h3 { display: none; }
   .year-select-label { display: none; }
-  #year-select { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; font-size: 0.9rem; }
+  /* iOS Safari ignores min-height and text-align on a native select, so drop
+     the native look (appearance:none) and draw the chevron ourselves; an
+     explicit height matches the arrow buttons, and equal side padding plus
+     text-align-last keeps the year visually centred. */
+  #year-select {
+    width: 100%; min-width: 0; height: 44px; min-height: 44px;
+    padding: 0 32px; font-size: 0.9rem;
+    -webkit-appearance: none; appearance: none;
+    text-align: center; text-align-last: center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8fa3' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
   .year-nav .year-nav-btn { width: 100%; height: 44px; min-height: 44px; margin-top: 0; }
 
   .top-year-controls > div:last-child { order: 2; }
