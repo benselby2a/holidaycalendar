@@ -1240,7 +1240,14 @@ function renderHolidayBurndown() {
 
   // Wide aspect so the SVG scales to fill the full panel width (viewBox-driven,
   // matching the bold framing of the intensity chart above).
-  const W = 1000, H = 320, padL = 52, padR = 18, padT = 34, padB = 34;
+  // On a phone the 1000-wide viewBox shrinks to ~0.35x, leaving labels ~4px tall.
+  // Use a narrower, taller viewBox with bigger type and thicker lines there so
+  // it scales to roughly 1:1 instead.
+  const narrow = (el.holidayBurndown.clientWidth || window.innerWidth) < 640;
+  const W = narrow ? 400 : 1000, H = narrow ? 340 : 320;
+  const padL = narrow ? 36 : 52, padR = narrow ? 10 : 18, padT = narrow ? 40 : 34, padB = narrow ? 36 : 34;
+  const fsY = narrow ? 13 : 11, fsX = narrow ? 13 : 12, fsDays = narrow ? 13 : 10;
+  const lineW = narrow ? 4 : 3;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
 
@@ -1333,7 +1340,7 @@ function renderHolidayBurndown() {
 
     const poly = (pts, dash) =>
       pts.length >= 2
-        ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${p.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"${dash ? ' stroke-dasharray="2,7"' : ""}/>`
+        ? `<polyline points="${pts.join(" ")}" fill="none" stroke="${p.color}" stroke-width="${lineW}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="2,${narrow ? 9 : 7}"` : ""}/>`
         : "";
 
     return poly(solidPts, false) + poly(dottedPts, true);
@@ -1343,21 +1350,22 @@ function renderHolidayBurndown() {
   const yAxis = yTicks.map((val) => {
     const y = yFor(val);
     return `<line x1="${padL}" y1="${y}" x2="${padL + chartW}" y2="${y}" stroke="rgba(17,17,17,0.25)" stroke-width="1" stroke-dasharray="4,4"/>
-            <text x="${padL - 6}" y="${y + 4}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="inherit">${val}</text>`;
+            <text x="${padL - 6}" y="${y + 4}" font-size="${fsY}" text-anchor="end" fill="var(--muted)" font-family="inherit">${val}</text>`;
   }).join("");
 
   // X axis: month labels along the bottom.
   const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const xAxis = MONTH_SHORT.map((label, i) => {
     const x = xFor(formatDate(new Date(year, i, 1)));
-    return `<text x="${x}" y="${padT + chartH + 20}" font-size="12" text-anchor="middle" fill="var(--muted)" font-family="inherit">${label}</text>`;
+    const shown = narrow ? label[0] : label;
+    return `<text x="${x}" y="${padT + chartH + (narrow ? 22 : 20)}" font-size="${fsX}" text-anchor="middle" fill="var(--muted)" font-family="inherit">${shown}</text>`;
   }).join("");
 
   // Bold black L-frame (left + bottom axis) echoing the bordered bars, with "Days" above the top tick.
   const frame = `
     <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + chartH}" stroke="var(--line-strong)" stroke-width="2"/>
     <line x1="${padL}" y1="${padT + chartH}" x2="${padL + chartW}" y2="${padT + chartH}" stroke="var(--line-strong)" stroke-width="2"/>
-    <text x="${padL - 6}" y="${padT - 14}" font-size="10" font-weight="700" text-anchor="end" fill="var(--text)" font-family="inherit">Days</text>`;
+    <text x="${padL - 6}" y="${padT - 14}" font-size="${fsDays}" font-weight="700" text-anchor="end" fill="var(--text)" font-family="inherit">Days</text>`;
 
   // Today marker
   const todayLine = todayInYear
@@ -3441,3 +3449,14 @@ document.getElementById("sign-out-btn")?.addEventListener("click", async () => {
     setAuthedUI(false);
   }
 })();
+
+// Burndown picks a phone-sized layout by container width, so redo it when
+// rotating or resizing across that threshold.
+let burndownNarrow = null;
+window.addEventListener("resize", () => {
+  if (!el.holidayBurndown) return;
+  const narrow = (el.holidayBurndown.clientWidth || window.innerWidth) < 640;
+  if (narrow === burndownNarrow) return;
+  burndownNarrow = narrow;
+  renderHolidayBurndown();
+});
