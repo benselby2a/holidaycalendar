@@ -1793,14 +1793,16 @@ tr:hover { background: var(--table-hover); }
   .country-map-zoom-btn { width: 40px; height: 40px; font-size: 1.2rem; }
   #map-zoom-reset { font-size: 1rem; }
 
-  .year-nav { width: 100%; justify-content: flex-start; order: 2; flex-wrap: wrap; }
-  .top-year-controls > h3 { order: 1; text-align: center; }
+  /* The big year heading (h3) and the "Year" label both just repeat what
+     the select already shows, so on narrow screens only the compact row
+     (prev / select / next) stays - one row instead of three. */
+  .year-nav { width: 100%; order: 1; flex-wrap: nowrap; gap: 8px; }
+  .top-year-controls > h3 { display: none; }
+  .year-select-label { display: none; }
+  #year-select { flex: 1 1 auto; min-width: 0; width: auto; min-height: 40px; padding: 6px 10px; font-size: 0.9rem; }
+  .year-nav-btn { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; margin-top: 0; }
 
-  .year-select-label { order: 1; }
-  #year-select { order: 2; width: 100%; min-height: 34px; padding: 6px 8px; font-size: 0.82rem; }
-  .year-nav-btn { order: 3; flex: 1 1 calc(50% - 3px); margin-top: 6px; }
-
-  .top-year-controls > div:last-child { order: 3; }
+  .top-year-controls > div:last-child { order: 2; }
 
   .toggle { width: 100%; }
   .toggle button { flex: 1; }
